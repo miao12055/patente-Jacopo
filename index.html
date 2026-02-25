@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Patente B Catan - Jacopo</title>
+  <style>
+    body {
+      background: #c9a66b;
+      font-family: 'Calibri', sans-serif;
+      color: #3d2914;
+      padding: 20px;
+      text-align: center;
+    }
+    .parchment {
+      background: #f4e4c1;
+      border: 8px solid #8b4513;
+      border-radius: 15px;
+      padding: 30px;
+      max-width: 700px;
+      margin: 0 auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .dashboard {
+      background: #5c3a21;
+      padding: 15px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .resource { color: #ffd700; font-weight: bold; padding: 5px 10px; background: rgba(255,255,255,0.1); border-radius: 10px; }
+    .quiz-question { font-size: 24px; margin: 20px 0; font-weight: bold; }
+    .answer-btn { padding: 15px 40px; border-radius: 30px; border: none; font-weight: bold; cursor: pointer; color: white; margin: 10px; font-size: 20px; }
+    .vero-btn { background: #4a7c4e; }
+    .falso-btn { background: #8b3a3a; }
+    .build-btn { padding: 15px 25px; background: #8b4513; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin: 5px; }
+    .build-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .message-popup {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: #ffd700; padding: 20px 40px; border-radius: 20px; border: 4px solid #8b4513;
+      font-size: 30px; font-weight: bold; z-index: 1000;
+    }
+    .hidden { display: none !important; }
+    #recap-box { background: white; padding: 15px; border-radius: 10px; margin: 20px 0; border: 2px solid #8b4513; }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard">
+    <div class="resource">🪵 Legno: <span id="legno-count">0</span></div>
+    <div class="resource">🧱 Argilla: <span id="argilla-count">0</span></div>
+    <div class="resource">🌾 Grano: <span id="grano-count">0</span></div>
+    <div class="resource">🐑 Lana: <span id="lana-count">0</span></div>
+    <div class="resource">🪨 Roccia: <span id="roccia-count">0</span></div>
+  </div>
+
+  <div class="parchment">
+    <h1>🛡️ Patente B - Catan Edition 🛡️</h1>
+    <p>Domanda: <span id="domanda-num">1</span>/100</p>
+    
+    <div id="quiz-area">
+      <div class="quiz-question" id="question-text">Caricamento...</div>
+      <div id="answer-buttons">
+        <button class="answer-btn vero-btn" onclick="answer(true)">VERO ✓</button>
+        <button class="answer-btn falso-btn" onclick="answer(false)">FALSO ✗</button>
+      </div>
+      <div id="recap-box" class="hidden">
+        <p id="recap-text"></p>
+        <button class="build-btn" onclick="nextQuestion()">PROSSIMA →</button>
+      </div>
+    </div>
+
+    <div style="margin-top: 30px; border-top: 2px solid #8b4513; padding-top: 20px;">
+      <button class="build-btn" id="btn-strada" onclick="buildRoad()" disabled>Costruisci Strada (1 Legno + 1 Argilla)</button>
+      <button class="build-btn" id="btn-villaggio" onclick="buildVillage()" disabled>Costruisci Villaggio (1 di tutto)</button>
+      <button class="build-btn" id="btn-porto" onclick="tradeResources()" disabled style="background: #2980b9;">🚢 Porto 4:1</button>
+    </div>
+    <div style="margin-top: 15px;">
+      <p>Strade: <span id="roads-count">0</span> | Villaggi: <span id="villages-count">0</span></p>
+    </div>
+  </div>
+
+  <div id="message-popup" class="message-popup hidden"></div>
+
+  <script>
+    const messages = ["Bravo Topo! 🐭", "Grande Baby! 👶", "Vai Amazing D*ck! 😎", "Ma che cazzo lungo che c'hai", "Bravo! Vienimi a sbattere duro subito", "Jacopo MA CHE BRAVO! 🍬", "SEVEN", "Re della Strada! 👑"];
+    
+    const quizData = [
+  { question: "La distanza di sicurezza deve essere aumentata in caso di pioggia?", correct: true, recap: "SÌ - L'aderenza diminuisce e lo spazio di frenata si allunga." },
+  { question: "Il limite di velocità per le macchine agricole è di 40 km/h?", correct: true, recap: "SÌ - Le macchine agricole gommate non possono superare i 40 km/h." },
+  { question: "È consentito sorpassare un veicolo in prossimità di un incrocio?", correct: false, recap: "NO - Il sorpasso in prossimità di incroci non regolati è vietato." },
+  { question: "La patente di categoria B abilita a guidare autocarri fino a 3,5 tonnellate?", correct: true, recap: "SÌ - È il limite massimo per la patente B." },
+  { question: "L'airbag può essere pericoloso senza cintura di sicurezza?", correct: true, recap: "SÌ - L'impatto con l'airbag senza cintura può causare gravi lesioni." },
+  { question: "Il segnale di 'Coda' preannuncia traffico rallentato?", correct: true, recap: "SÌ - Indica la probabilità di trovare veicoli fermi o lenti." },
+  { question: "Lo spazio di frenata quadruplica se la velocità raddoppia?", correct: true, recap: "SÌ - Aumenta con il quadrato della velocità." },
+  { question: "Il segnale di 'Lavori in corso' ha il fondo giallo?", correct: true, recap: "SÌ - I segnali temporanei hanno fondo giallo." },
+  { question: "Si può sorpassare a destra un tram che circola in mezzo alla strada?", correct: true, recap: "SÌ - Se c'è spazio sufficiente sulla destra." },
+  { question: "Il pannello 'Carico sporgente' va messo solo di notte?", correct: false, recap: "NO - Va messo ogni volta che il carico sporge posteriormente." },
+  { question: "Il limite di velocità sulle autostrade in caso di pioggia è 110 km/h?", correct: true, recap: "SÌ - È una misura di sicurezza obbligatoria." },
+  { question: "Sulle carreggiate delle autostrade è vietato fare retromarcia?", correct: true, recap: "SÌ - È severamente vietato e pericoloso." },
+  { question: "La pressione dei pneumatici va controllata periodicamente?", correct: true, recap: "SÌ - Per garantire sicurezza e ridurre i consumi." },
+  { question: "In un incrocio senza segnali, ha la precedenza chi viene da destra?", correct: true, recap: "SÌ - È la regola generale della precedenza." },
+  { question: "La sospensione della patente può avvenire per guida in stato di ebbrezza?", correct: true, recap: "SÌ - È una delle sanzioni principali." },
+  { question: "Le luci di posizione servono a illuminare la strada?", correct: false, recap: "NO - Servono a rendere visibile il veicolo agli altri." },
+  { question: "Il freno a mano deve essere usato solo per le soste prolungate?", correct: false, recap: "NO - Si usa ogni volta che si parcheggia." },
+  { question: "I bambini sotto 1,50 m devono usare i sistemi di ritenuta?", correct: true, recap: "SÌ - Seggiolini o rialzi omologati sono obbligatori." },
+  { question: "Si può usare il clacson nei centri abitati per evitare incidenti?", correct: true, recap: "SÌ - Solo se strettamente necessario." },
+  { question: "Il conducente deve cedere la precedenza ai pedoni sulle strisce?", correct: true, recap: "SÌ - È un obbligo assoluto." },
+  { question: "Le spie rosse sul cruscotto indicano un'avaria grave?", correct: true, recap: "SÌ - Bisogna fermarsi il prima possibile." },
+  { question: "Si può viaggiare con una sola mano sul volante?", correct: false, recap: "NO - Le mani devono essere sempre due." },
+  { question: "È vietato gettare mozziconi di sigaretta dal finestrino?", correct: true, recap: "SÌ - È pericolosissimo e causa incendi." },
+  { question: "La sosta è vietata in corrispondenza delle aree di intersezione?", correct: true, recap: "SÌ - È vietato sostare dove si ostacola la visibilità." },
+  { question: "Il segnale di 'Cantiere mobile' indica lavori in movimento?", correct: true, recap: "SÌ - Si trova su veicoli che procedono lentamente." },
+  { question: "Le cinture di sicurezza sono inutili se il veicolo ha l'airbag?", correct: false, recap: "NO - Funzionano correttamente solo con le cinture." },
+  { question: "Il segnale di 'Divieto di sosta' vale dalle 8:00 alle 20:00?", correct: true, recap: "SÌ - Salvo diversa indicazione." },
+  { question: "In caso di nebbia, è opportuno aumentare la distanza di sicurezza?", correct: true, recap: "SÌ - Bisogna avere più spazio per reagire." },
+  { question: "Si può circolare con pneumatici di dimensioni diverse dal libretto?", correct: false, recap: "NO - Bisogna usare solo le misure omologate." },
+  { question: "L'uso del cellulare è permesso se si tiene il telefono con la spalla?", correct: false, recap: "NO - Le mani devono essere libere." },
+  { question: "Bisogna rallentare in prossimità delle fermate degli autobus?", correct: true, recap: "SÌ - Per la possibile presenza di pedoni." },
+  { question: "Il limite massimo sulle extraurbane secondarie è di 110 km/h?", correct: false, recap: "NO - Il limite è 90 km/h." },
+  { question: "Il segnale di 'Alt-Polizia' obbliga ad arrestarsi?", correct: true, recap: "SÌ - È un segnale di stop imposto dalle autorità." },
+  { question: "La corsia di accelerazione serve per entrare in autostrada?", correct: true, recap: "SÌ - Per entrare a giusta velocità." },
+  { question: "Il conducente deve arrestare il veicolo entro il campo di visibilità?", correct: true, recap: "SÌ - È una regola fondamentale di prudenza." },
+  { question: "I neopatentati non possono superare 55 kW/t per il primo anno?", correct: true, recap: "SÌ - Esistono limiti di potenza specifici." },
+  { question: "La sosta è vietata lungo le corsie di emergenza?", correct: true, recap: "SÌ - Salvo casi di guasto o malessere." },
+  { question: "È obbligatorio soccorrere un ferito in caso di incidente?", correct: true, recap: "SÌ - L'omissione di soccorso è un reato penale." },
+  { question: "La distanza di sicurezza non è necessaria sotto i 30 km/h?", correct: false, recap: "NO - Va mantenuta a qualsiasi velocità." },
+  { question: "L'alcol aumenta i tempi di reazione del conducente?", correct: true, recap: "SÌ - Il conducente impiega più tempo a reagire." },
+  { question: "La revisione delle bombole a metano si fa ogni 4 anni?", correct: true, recap: "SÌ - È necessaria per la sicurezza del sistema." },
+  { question: "Si può circolare con le luci di emergenza se si traina un veicolo?", correct: true, recap: "SÌ - Serve a segnalare l'ingombro." },
+  { question: "Lo spazio di frenata diminuisce se il veicolo è carico?", correct: false, recap: "NO - Un veicolo carico richiede più spazio." },
+  { question: "Bisogna spegnere il motore durante la sosta?", correct: true, recap: "SÌ - È vietato tenerlo acceso per il climatizzatore." },
+  { question: "L'uso dei guanti è consigliato per i motociclisti?", correct: true, recap: "SÌ - Proteggono le mani in caso di caduta." },
+  { question: "È vietato sorpassare veicoli di soccorso con sirena attiva?", correct: true, recap: "SÌ - Bisogna agevolare il loro passaggio." },
+  { question: "Il pannello 'Trasporto merci pericolose' è arancione?", correct: true, recap: "SÌ - Serve a identificare il carico pericoloso." },
+  { question: "Le cinture di sicurezza posteriori sono facoltative?", correct: false, recap: "NO - Sono obbligatorie per tutti i passeggeri." },
+  { question: "L'uso di lenti è obbligatorio se indicato sulla patente?", correct: true, recap: "SÌ - È un obbligo di legge per la sicurezza." },
+  { question: "Si può sostare in doppia fila se per breve tempo?", correct: false, recap: "NO - La sosta in doppia fila è sempre vietata." },
+  { question: "In caso di abbagliamento, bisogna rallentare o fermarsi?", correct: true, recap: "SÌ - Bisogna evitare di procedere alla cieca." },
+  { question: "Il segnale di 'Caduta sassi' è di forma triangolare?", correct: true, recap: "SÌ - È un segnale di pericolo." },
+  { question: "In caso di incidente, bisogna mettere il giubbotto prima di scendere?", correct: true, recap: "SÌ - Per essere immediatamente visibili." },
+  { question: "Il liquido di raffreddamento evita il surriscaldamento del motore?", correct: true, recap: "SÌ - Fondamentale per il corretto funzionamento." },
+  { question: "Il segnale di 'Stop' si trova agli incroci pericolosi?", correct: true, recap: "SÌ - Dove la visibilità è scarsa." },
+  { question: "Il limite di velocità per i quadricicli leggeri è 45 km/h?", correct: true, recap: "SÌ - Come per i ciclomotori." },
+  { question: "Le cinture di sicurezza vanno allacciate anche per brevi tratti?", correct: true, recap: "SÌ - Il rischio di incidente esiste sempre." },
+  { question: "Si può sorpassare un veicolo fermo al semaforo rosso?", correct: false, recap: "NO - Bisogna attendere il proprio turno." },
+  { question: "In rotatoria, chi entra ha sempre la precedenza?", correct: false, recap: "NO - Di solito la precedenza è di chi è già dentro." },
+  { question: "La sosta è vietata sui passaggi pedonali?", correct: true, recap: "SÌ - Impedisce il transito sicuro dei pedoni." },
+  { question: "Si può usare il telefono se si è fermi in colonna?", correct: false, recap: "NO - Si è comunque alla guida del veicolo." },
+  { question: "Le luci di posizione vanno accese mezz'ora dopo il tramonto?", correct: true, recap: "SÌ - Fino a mezz'ora prima dell'alba." },
+  { question: "Si deve cedere la precedenza ai veicoli su rotaia?", correct: true, recap: "SÌ - Tram e treni hanno sempre la precedenza." },
+  { question: "In caso di guasto, bisogna spostare il veicolo fuori carreggiata?", correct: true, recap: "SÌ - Se possibile, per non intralciare." },
+  { question: "Il segnale di 'Incrocio con diritto di precedenza' è un rombo?", correct: true, recap: "SÌ - Indica che hai la precedenza." },
+  { question: "Si può sorpassare a destra un ciclista?", correct: false, recap: "NO - Il sorpasso va effettuato a sinistra." },
+  { question: "Il segnale di 'Divieto di sosta' vale anche nei festivi?", correct: true, recap: "SÌ - Salvo pannelli integrativi." },
+  { question: "La sosta è vietata davanti ai cassonetti dei rifiuti?", correct: true, recap: "SÌ - Impedisce la raccolta." },
+  { question: "Le luci di direzione si usano per uscire da una rotatoria?", correct: true, recap: "SÌ - Bisogna segnalare la manovra." },
+  { question: "Il limite nei centri abitati è generalmente 50 km/h?", correct: true, recap: "SÌ - Salvo diversa segnalazione." },
+  { question: "Il triangolo di pericolo va posto ad almeno 50 metri?", correct: true, recap: "SÌ - Deve essere visibile da lontano." },
+  { question: "È possibile sorpassare a destra se il veicolo davanti svolta a sinistra?", correct: true, recap: "SÌ - Se c'è spazio sufficiente a destra." },
+  { question: "La distanza di sicurezza dipende dalla velocità?", correct: true, recap: "SÌ - Più si corre, più spazio serve." },
+  { question: "Il casco è obbligatorio sui quadricicli senza carrozzeria?", correct: true, recap: "SÌ - Per motivi di sicurezza del conducente." },
+  { question: "La sosta è vietata in curva?", correct: true, recap: "SÌ - Riduce la visibilità degli altri." },
+  { question: "Il segnale di 'Dosso' preannuncia una variazione di pendenza?", correct: true, recap: "SÌ - Con limitata visibilità." },
+  { question: "Sulle autostrade è vietato il transito di pedoni?", correct: true, recap: "SÌ - Per l'alta velocità dei veicoli." },
+  { question: "La patente B scade ogni 10 anni fino ai 50 anni?", correct: true, recap: "SÌ - È la durata standard del documento." },
+  { question: "Il segnale di 'Strada sdrucciolevole' è di pericolo?", correct: true, recap: "SÌ - Avvisa di possibile perdita di aderenza." },
+  { question: "Bisogna spegnere i fari abbaglianti se si incrociano altri veicoli?", correct: true, recap: "SÌ - Per non accecare gli altri conducenti." },
+  { question: "La distanza di sicurezza deve essere aumentata con nebbia?", correct: true, recap: "SÌ - La visibilità ridotta richiede prudenza." },
+  { question: "Il segnale di 'Passo carrabile' vieta la sosta?", correct: true, recap: "SÌ - Davanti allo sbocco del passo." },
+  { question: "È vietato sorpassare in prossimità dei passaggi a livello?", correct: true, recap: "SÌ - Se non sono regolati da barriere." },
+  { question: "Il conducente deve regolare la velocità in curva?", correct: true, recap: "SÌ - Per contrastare la forza centrifuga." },
+  { question: "La luce gialla lampeggiante del semaforo indica prudenza?", correct: true, recap: "SÌ - Segnala un pericolo o semaforo spento." },
+  { question: "Si può circolare con la patente scaduta?", correct: false, recap: "NO - Comporta il ritiro immediato e sanzioni." },
+  { question: "Il segnale di 'Strettoia' può essere simmetrico?", correct: true, recap: "SÌ - Se il restringimento è su entrambi i lati." },
+  { question: "Le cinture di sicurezza non servono sui sedili posteriori?", correct: false, recap: "NO - Sono obbligatorie su tutti i sedili dotati." },
+  { question: "Il limite di velocità per i neopatentati in autostrada è 100 km/h?", correct: true, recap: "SÌ - Per i primi 3 anni di patente." },
+  { question: "Il segnale di 'Dare precedenza' obbliga a fermarsi?", correct: false, recap: "NO - Solo se ci sono veicoli cui dare precedenza." },
+  { question: "Si può sorpassare a destra un tram che marcia su binari?", correct: true, recap: "SÌ - Se la carreggiata lo consente." },
+  { question: "La distanza di sicurezza deve essere di 2 metri?", correct: false, recap: "NO - Deve essere commisurata alla velocità." },
+  { question: "Il pannello distanziometrico con 3 barre indica 150 metri?", correct: true, recap: "SÌ - Si trova prima dei passaggi a livello." },
+  { question: "Il segnale di 'Svolta a destra' è di obbligo?", correct: true, recap: "SÌ - Impone di girare a destra." },
+  { question: "La sosta è vietata in corrispondenza dei segnali stradali?", correct: true, recap: "SÌ - Se ne occulta la vista." },
+  { question: "In caso di incidente, bisogna segnalare il veicolo fermo?", correct: true, recap: "SÌ - Usando il segnale mobile di pericolo." },
+  { question: "Le luci fendinebbia si usano con visibilità sotto 50 metri?", correct: true, recap: "SÌ - Per migliorare la propria visibilità." },
+  { question: "Il segnale di 'Fine autostrada' è a fondo verde?", correct: true, recap: "SÌ - Barrato da una striscia rossa." },
+  { question: "La patente AM permette di guidare i ciclomotori?", correct: true, recap: "SÌ - È la patente per i motorini 50cc." },
+  { question: "Bisogna sempre dare la precedenza ai veicoli in emergenza?", correct: true, recap: "SÌ - Con sirena e lampeggianti blu attivi." }
+];
+
+    let resources = { legno: 0, argilla: 0, grano: 0, lana: 0, roccia: 0 };
+    let roads = 0;
+    let villages = 0;
+    let currentQuestion = 0;
+    let answered = false;
+
+    function updateUI() {
+      document.getElementById('legno-count').textContent = resources.legno;
+      document.getElementById('argilla-count').textContent = resources.argilla;
+      document.getElementById('grano-count').textContent = resources.grano;
+      document.getElementById('lana-count').textContent = resources.lana;
+      document.getElementById('roccia-count').textContent = resources.roccia;
+      document.getElementById('roads-count').textContent = roads;
+      document.getElementById('villages-count').textContent = villages;
+      document.getElementById('domanda-num').textContent = currentQuestion + 1;
+
+      // Logica bottoni
+      document.getElementById('btn-strada').disabled = !(resources.legno >= 1 && resources.argilla >= 1);
+      document.getElementById('btn-villaggio').disabled = !Object.values(resources).every(v => v >= 1);
+      document.getElementById('btn-porto').disabled = !Object.values(resources).some(v => v >= 4);
+    }
+
+    function showMsg(txt) {
+      const p = document.getElementById('message-popup');
+      p.textContent = txt; p.classList.remove('hidden');
+      setTimeout(() => p.classList.add('hidden'), 2000);
+    }
+
+    function answer(userVal) {
+      if(answered) return;
+      answered = true;
+      const q = quizData[currentQuestion];
+      if(userVal === q.correct) {
+        const types = Object.keys(resources);
+        const r = types[Math.floor(Math.random() * types.length)];
+        resources[r]++;
+        showMsg(messages[Math.floor(Math.random() * messages.length)]);
+      } else {
+        showMsg("Sbagliato! ❌");
+      }
+      document.getElementById('recap-text').textContent = q.recap;
+      document.getElementById('recap-box').classList.remove('hidden');
+      document.getElementById('answer-buttons').classList.add('hidden');
+      updateUI();
+    }
+
+    function nextQuestion() {
+      currentQuestion = (currentQuestion + 1) % quizData.length;
+      answered = false;
+      document.getElementById('question-text').textContent = quizData[currentQuestion].question;
+      document.getElementById('recap-box').classList.add('hidden');
+      document.getElementById('answer-buttons').classList.remove('hidden');
+    }
+
+    function buildRoad() {
+      if(resources.legno >= 1 && resources.argilla >= 1) {
+        resources.legno--; resources.argilla--; roads++;
+        showMsg("Strada Costruita! 🛣️");
+        updateUI();
+      }
+    }
+
+    function buildVillage() {
+      if(Object.values(resources).every(v => v >= 1)) {
+        Object.keys(resources).forEach(k => resources[k]--);
+        villages++;
+        showMsg("Villaggio Creato! 🏘️");
+        updateUI();
+      }
+    }
+
+    function tradeResources() {
+      const res = Object.keys(resources).find(k => resources[k] >= 4);
+      if(res) {
+        const want = prompt("Hai 4 di " + res + ". Cosa vuoi in cambio? (legno, argilla, grano, lana, roccia)");
+        if(resources[want] !== undefined && want !== res) {
+          resources[res] -= 4; resources[want] += 1;
+          showMsg("Scambio 4:1 effettuato! 🚢");
+          updateUI();
+        }
+      }
+    }
+
+    document.getElementById('question-text').textContent = quizData[0].question;
+    updateUI();
+  </script>
+</body>
+</html>
