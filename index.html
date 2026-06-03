@@ -2,278 +2,948 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8">
-  <title>Patente B Catan - Jacopo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patente B Catan - Per Jacopo</title>
+
   <style>
+
+/* Contenitore Mappa */
+    .map-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 20px 0;
+      gap: 10px;
+    }
+
+    .hex-grid {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .hex {
+      width: 60px;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.1);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: all 0.5s ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    /* Animazione quando si costruisce un villaggio */
+    .hex.village-built {
+      background: radial-gradient(circle, #ffd700, #ff8c00);
+      transform: scale(1.1);
+      box-shadow: 0 0 15px #ffd700;
+    }
+
+    .road-visual {
+      width: 100%;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .road-progress {
+      height: 100%;
+      width: 0%;
+      background: #ff4b2b;
+      transition: width 0.8s ease;
+    }
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=MedievalSharp&display=swap');
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
     body {
-      background: #c9a66b;
-      font-family: 'Calibri', sans-serif;
+      min-height: 100vh;
+      background: 
+        radial-gradient(ellipse at center, rgba(139,90,43,0.1) 0%, transparent 70%),
+        linear-gradient(180deg, #d4a574 0%, #c4956a 50%, #b8895f 100%);
+      background-color: #c9a66b;
+      font-family: 'Calibri', 'Segoe UI', sans-serif;
       color: #3d2914;
-      padding: 20px;
+    }
+    
+    .parchment {
+      background: 
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.15'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #f4e4c1 0%, #e8d4a8 50%, #dcc89c 100%);
+      background-color: #e8d4a8;
+      border: 8px solid #8b4513;
+      border-radius: 8px;
+      box-shadow: 
+        inset 0 0 60px rgba(139,69,19,0.2),
+        0 10px 40px rgba(0,0,0,0.4);
+      position: relative;
+    }
+    
+    .parchment::before {
+      content: '';
+      position: absolute;
+      top: 4px; left: 4px; right: 4px; bottom: 4px;
+      border: 3px solid #a0522d;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    
+    .dashboard {
+      background: linear-gradient(180deg, #5c3a21 0%, #3d2914 100%);
+      border: 4px solid #8b4513;
+      border-radius: 12px;
+      padding: 15px 25px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+    
+    .resource {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.1);
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: 2px solid #a0522d;
+    }
+    
+    .resource-icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    
+    .resource-name {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #d4a574;
+    }
+    
+    .resource-count {
+      font-size: 24px;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 1px 1px 2px #000;
+    }
+    
+    .hex-btn {
+      width: 140px;
+      height: 50px;
+      background: linear-gradient(180deg, #8b4513 0%, #5c3a21 100%);
+      border: 3px solid #d4a574;
+      clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+      color: #f4e4c1;
+      font-family: 'Calibri', 'Segoe UI', sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .hex-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(212,165,116,0.5);
+    }
+    
+    .hex-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .quiz-card {
+      background: rgba(255,255,255,0.4);
+      border: 3px solid #8b4513;
+      border-radius: 16px;
+      padding: 30px;
       text-align: center;
     }
-    .parchment {
-      background: #f4e4c1;
-      border: 8px solid #8b4513;
-      border-radius: 15px;
-      padding: 30px;
-      max-width: 700px;
-      margin: 0 auto;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    
+    .quiz-question {
+      font-size: 22px;
+      margin-bottom: 25px;
+      line-height: 1.5;
+      color: #3d2914;
     }
-    .dashboard {
-      background: #5c3a21;
-      padding: 15px;
+    
+    .answer-btns {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 25px;
+    }
+    
+    .answer-btn {
+      padding: 15px 50px;
+      font-size: 20px;
+      font-family: 'Calibri', 'Segoe UI', sans-serif;
+      font-weight: bold;
+      border: 3px solid #5c3a21;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .vero-btn {
+      background: linear-gradient(180deg, #4a7c4e 0%, #2d5a30 100%);
+      color: #fff;
+    }
+    
+    .falso-btn {
+      background: linear-gradient(180deg, #8b3a3a 0%, #5c2525 100%);
+      color: #fff;
+    }
+    
+    .answer-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    
+    .recap-box {
+      background: linear-gradient(180deg, #fff9e6 0%, #f4e4c1 100%);
+      border: 3px solid #8b4513;
       border-radius: 12px;
+      padding: 20px;
+      margin-top: 25px;
+      text-align: left;
+    }
+    
+    .recap-title {
+      color: #8b4513;
+      font-size: 18px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    
+    .recap-text {
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    
+    .message-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: linear-gradient(180deg, #ffd700 0%, #ff8c00 100%);
+      border: 5px solid #8b4513;
+      border-radius: 20px;
+      padding: 30px 50px;
+      font-size: 32px;
+      font-weight: bold;
+      color: #3d2914;
+      z-index: 1000;
+      animation: popIn 0.5s ease-out;
+      box-shadow: 0 0 50px rgba(255,215,0,0.8);
+    }
+    
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0); }
+      70% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    
+    .brigante-popup {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    
+    .brigante-card {
+      background: linear-gradient(180deg, #1a0a0a 0%, #2d1515 100%);
+      border: 5px solid #8b0000;
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      max-width: 500px;
+    }
+    
+    .brigante-img {
+      font-size: 80px;
+      margin-bottom: 20px;
+    }
+    
+    .brigante-title {
+      color: #ff4444;
+      font-size: 28px;
+      margin-bottom: 15px;
+    }
+    
+    .brigante-text {
+      color: #d4a574;
+      font-size: 18px;
+      margin-bottom: 25px;
+    }
+    
+    .construction-panel {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .buildings {
       display: flex;
       justify-content: center;
       gap: 15px;
-      margin-bottom: 20px;
+      margin-top: 15px;
+      flex-wrap: wrap;
     }
-    .resource { color: #ffd700; font-weight: bold; padding: 5px 10px; background: rgba(255,255,255,0.1); border-radius: 10px; }
-    .quiz-question { font-size: 24px; margin: 20px 0; font-weight: bold; }
-    .answer-btn { padding: 15px 40px; border-radius: 30px; border: none; font-weight: bold; cursor: pointer; color: white; margin: 10px; font-size: 20px; }
-    .vero-btn { background: #4a7c4e; }
-    .falso-btn { background: #8b3a3a; }
-    .build-btn { padding: 15px 25px; background: #8b4513; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin: 5px; }
-    .build-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .message-popup {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      background: #ffd700; padding: 20px 40px; border-radius: 20px; border: 4px solid #8b4513;
-      font-size: 30px; font-weight: bold; z-index: 1000;
+    
+    .building-icon {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(180deg, #ffd700 0%, #b8860b 100%);
+      border: 3px solid #8b4513;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
     }
+    
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+    
+    .stat {
+      background: rgba(0,0,0,0.1);
+      padding: 8px 20px;
+      border-radius: 20px;
+      border: 2px solid #8b4513;
+    }
+    
+    .branded {
+      background: radial-gradient(ellipse at center, #f4e4c1 0%, #d4a574 100%);
+    }
+    
     .hidden { display: none !important; }
-    #recap-box { background: white; padding: 15px; border-radius: 10px; margin: 20px 0; border: 2px solid #8b4513; }
+    
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4a7c4e, #7cb342);
+      transition: width 0.3s;
+    }
+    
+    .streak-counter {
+      background: linear-gradient(180deg, #ff6b6b 0%, #c0392b 100%);
+      padding: 5px 15px;
+      border-radius: 15px;
+      font-size: 14px;
+      color: white;
+    }
   </style>
 </head>
-<body>
-
-  <div class="dashboard">
-    <div class="resource">🪵 Legno: <span id="legno-count">0</span></div>
-    <div class="resource">🧱 Argilla: <span id="argilla-count">0</span></div>
-    <div class="resource">🌾 Grano: <span id="grano-count">0</span></div>
-    <div class="resource">🐑 Lana: <span id="lana-count">0</span></div>
-    <div class="resource">🪨 Roccia: <span id="roccia-count">0</span></div>
-  </div>
-
-  <div class="parchment">
-    <h1>🛡️ Patente B - Catan Edition 🛡️</h1>
-    <p>Domanda: <span id="domanda-num">1</span>/100</p>
+<body class="p-4 md:p-8">
+  <div class="max-w-4xl mx-auto">
+    <!-- Dashboard Risorse -->
+    <div class="dashboard mb-6">
+      <div class="resource" data-type="legno">
+        <span class="resource-icon">🪵</span>
+        <div>
+          <div class="resource-name">Legno</div>
+          <div class="resource-count" id="legno-count">0</div>
+        </div>
+      </div>
+      <div class="resource" data-type="argilla">
+        <span class="resource-icon">🧱</span>
+        <div>
+          <div class="resource-name">Argilla</div>
+          <div class="resource-count" id="argilla-count">0</div>
+        </div>
+      </div>
+      <div class="resource" data-type="grano">
+        <span class="resource-icon">🌾</span>
+        <div>
+          <div class="resource-name">Grano</div>
+          <div class="resource-count" id="grano-count">0</div>
+        </div>
+      </div>
+      <div class="resource" data-type="lana">
+        <span class="resource-icon">🐑</span>
+        <div>
+          <div class="resource-name">Lana</div>
+          <div class="resource-count" id="lana-count">0</div>
+        </div>
+      </div>
+      <div class="resource" data-type="roccia">
+        <span class="resource-icon">🪨</span>
+        <div>
+          <div class="resource-name">Roccia</div>
+          <div class="resource-count" id="roccia-count">0</div>
+        </div>
+      </div>
+    </div>
     
-    <div id="quiz-area">
-      <div class="quiz-question" id="question-text">Caricamento...</div>
-      <div id="answer-buttons">
-        <button class="answer-btn vero-btn" onclick="answer(true)">VERO ✓</button>
-        <button class="answer-btn falso-btn" onclick="answer(false)">FALSO ✗</button>
-      </div>
-      <div id="recap-box" class="hidden">
-        <p id="recap-text"></p>
-        <button class="build-btn" onclick="nextQuestion()">PROSSIMA →</button>
+    <!-- Stats -->
+    <div class="stats mb-4">
+      <div class="stat">Errori: <strong id="errori">0</strong>/3</div>
+      <div class="stat streak-counter" id="streak-box">Streak: <strong id="streak">0</strong></div>
+      <div class="stat">Domanda: <strong id="domanda-num">1</strong>/200</div>
+    </div>
+    
+    <!-- Progresso -->
+    <div class="progress-bar mb-6">
+      <div class="progress-fill" id="progress" style="width: 0%"></div>
+    </div>
+    
+    <!-- Parchment Main Area -->
+    <div class="parchment p-6 md:p-10">
+      <h1 class="text-3xl md:text-4xl text-center mb-6" style="color: #5c3a21; font-family: Cinzel, serif;">
+        🛡️ Patente B - Catan Edition 🛡️
+      </h1>
+<div class="map-container">
+      <div class="hex-grid" id="game-map">
+        <div class="hex-tile" id="hex-1">🌲</div>
+        <div class="hex-tile" id="hex-2">🧱</div>
+        <div class="hex-tile" id="hex-3">🌾</div>
+        <div class="hex-tile" id="hex-4">🐑</div>
+        <div class="hex-tile" id="hex-5">🪨</div>
       </div>
     </div>
-
-    <div style="margin-top: 30px; border-top: 2px solid #8b4513; padding-top: 20px;">
-      <button class="build-btn" id="btn-strada" onclick="buildRoad()" disabled>Costruisci Strada (1 Legno + 1 Argilla)</button>
-      <button class="build-btn" id="btn-villaggio" onclick="buildVillage()" disabled>Costruisci Villaggio (1 di tutto)</button>
-      <button class="build-btn" id="btn-porto" onclick="tradeResources()" disabled style="background: #2980b9;">🚢 Porto 4:1</button>
-    </div>
-    <div style="margin-top: 15px;">
-      <p>Strade: <span id="roads-count">0</span> | Villaggi: <span id="villages-count">0</span></p>
+    <div id="roads-container" style="padding: 0 50px;"></div>
+      
+      <!-- Quiz Area -->
+      <div id="quiz-area">
+        <div class="quiz-card">
+          <div class="quiz-question" id="question-text">
+            Caricamento domande...
+          </div>
+          
+          <div class="answer-btns" id="answer-buttons">
+            <button class="answer-btn vero-btn" onclick="answer(true)">VERO ✓</button>
+            <button class="answer-btn falso-btn" onclick="answer(false)">FALSO ✗</button>
+          </div>
+          
+          <div class="recap-box hidden" id="recap-box">
+            <div class="recap-title">📚 Recap Teoria</div>
+            <div class="recap-text" id="recap-text"></div>
+          </div>
+          
+          <button class="hex-btn hidden mt-4" id="next-btn" onclick="nextQuestion()">
+            Prossima →
+          </button>
+        </div>
+      </div>
+      
+      <!-- Costruzioni -->
+      <div class="construction-panel" id="construction-panel">
+        <button class="hex-btn" id="btn-strada" onclick="buildRoad()" disabled>
+          🛣️ Strada
+        </button>
+        <button class="hex-btn" id="btn-villaggio" onclick="buildVillage()" disabled>
+          🏘️ Villaggio
+        </button>
+      </div>
+      
+      <!-- Edifici Costruiti -->
+      <div class="buildings hidden" id="buildings">
+        <div id="roads-built"></div>
+        <div id="villages-built"></div>
+      </div>
+      
+      <!-- Fine Gioco -->
+      <div class="hidden" id="end-screen">
+        <div class="quiz-card">
+          <h2 class="text-3xl mb-4" style="color: #8b4513;">🎉 Completato! 🎉</h2>
+          <p class="text-xl mb-4">Hai completato tutte le 200 domande!</p>
+          <p class="text-lg">Risorse totali guadagnate: <strong id="total-resources">0</strong></p>
+          <p class="text-lg">Strade costruite: <strong id="total-roads">0</strong></p>
+          <p class="text-lg">Villaggi costruiti: <strong id="total-villages">0</strong></p>
+          <button class="hex-btn mt-6" onclick="restartGame()">🔄 Gioca Ancora</button>
+        </div>
+      </div>
     </div>
   </div>
-
-  <div id="message-popup" class="message-popup hidden"></div>
+  
+  <!-- Popup Messaggio -->
+  <div class="message-popup hidden" id="message-popup"></div>
+  
+  <!-- Popup Brigante -->
+  <div class="brigante-popup hidden" id="brigante-popup">
+    <div class="brigante-card">
+      <div class="brigante-img">👺</div>
+      <div class="brigante-title">⚠️ IL BRIGANTE! ⚠️</div>
+      <div class="brigante-text">
+        Il Brigante è apparso!<br>
+        Ha rubato metà delle tue risorse!<br><br>
+        Per cacciarlo, rispondi correttamente a <strong>2 domande di fila</strong>!
+      </div>
+      <button class="hex-btn" onclick="closeBrigante()">Affronto il Brigante! ⚔️</button>
+    </div>
+  </div>
 
   <script>
-    const messages = ["Bravo Topo! 🐭", "Grande Baby! 👶", "Vai Amazing D*ck! 😎", "Ma che cazzo lungo che c'hai", "Bravo! Vienimi a sbattere duro subito", "Jacopo MA CHE BRAVO! 🍬", "SEVEN", "Re della Strada! 👑"];
-    
+    // Quiz Ministeriali - Patente B
     const quizData = [
-  { question: "La distanza di sicurezza deve essere aumentata in caso di pioggia?", correct: true, recap: "SÌ - L'aderenza diminuisce e lo spazio di frenata si allunga." },
-  { question: "Il limite di velocità per le macchine agricole è di 40 km/h?", correct: true, recap: "SÌ - Le macchine agricole gommate non possono superare i 40 km/h." },
-  { question: "È consentito sorpassare un veicolo in prossimità di un incrocio?", correct: false, recap: "NO - Il sorpasso in prossimità di incroci non regolati è vietato." },
-  { question: "La patente di categoria B abilita a guidare autocarri fino a 3,5 tonnellate?", correct: true, recap: "SÌ - È il limite massimo per la patente B." },
-  { question: "L'airbag può essere pericoloso senza cintura di sicurezza?", correct: true, recap: "SÌ - L'impatto con l'airbag senza cintura può causare gravi lesioni." },
-  { question: "Il segnale di 'Coda' preannuncia traffico rallentato?", correct: true, recap: "SÌ - Indica la probabilità di trovare veicoli fermi o lenti." },
-  { question: "Lo spazio di frenata quadruplica se la velocità raddoppia?", correct: true, recap: "SÌ - Aumenta con il quadrato della velocità." },
-  { question: "Il segnale di 'Lavori in corso' ha il fondo giallo?", correct: true, recap: "SÌ - I segnali temporanei hanno fondo giallo." },
-  { question: "Si può sorpassare a destra un tram che circola in mezzo alla strada?", correct: true, recap: "SÌ - Se c'è spazio sufficiente sulla destra." },
-  { question: "Il pannello 'Carico sporgente' va messo solo di notte?", correct: false, recap: "NO - Va messo ogni volta che il carico sporge posteriormente." },
-  { question: "Il limite di velocità sulle autostrade in caso di pioggia è 110 km/h?", correct: true, recap: "SÌ - È una misura di sicurezza obbligatoria." },
-  { question: "Sulle carreggiate delle autostrade è vietato fare retromarcia?", correct: true, recap: "SÌ - È severamente vietato e pericoloso." },
-  { question: "La pressione dei pneumatici va controllata periodicamente?", correct: true, recap: "SÌ - Per garantire sicurezza e ridurre i consumi." },
-  { question: "In un incrocio senza segnali, ha la precedenza chi viene da destra?", correct: true, recap: "SÌ - È la regola generale della precedenza." },
-  { question: "La sospensione della patente può avvenire per guida in stato di ebbrezza?", correct: true, recap: "SÌ - È una delle sanzioni principali." },
-  { question: "Le luci di posizione servono a illuminare la strada?", correct: false, recap: "NO - Servono a rendere visibile il veicolo agli altri." },
-  { question: "Il freno a mano deve essere usato solo per le soste prolungate?", correct: false, recap: "NO - Si usa ogni volta che si parcheggia." },
-  { question: "I bambini sotto 1,50 m devono usare i sistemi di ritenuta?", correct: true, recap: "SÌ - Seggiolini o rialzi omologati sono obbligatori." },
-  { question: "Si può usare il clacson nei centri abitati per evitare incidenti?", correct: true, recap: "SÌ - Solo se strettamente necessario." },
-  { question: "Il conducente deve cedere la precedenza ai pedoni sulle strisce?", correct: true, recap: "SÌ - È un obbligo assoluto." },
-  { question: "Le spie rosse sul cruscotto indicano un'avaria grave?", correct: true, recap: "SÌ - Bisogna fermarsi il prima possibile." },
-  { question: "Si può viaggiare con una sola mano sul volante?", correct: false, recap: "NO - Le mani devono essere sempre due." },
-  { question: "È vietato gettare mozziconi di sigaretta dal finestrino?", correct: true, recap: "SÌ - È pericolosissimo e causa incendi." },
-  { question: "La sosta è vietata in corrispondenza delle aree di intersezione?", correct: true, recap: "SÌ - È vietato sostare dove si ostacola la visibilità." },
-  { question: "Il segnale di 'Cantiere mobile' indica lavori in movimento?", correct: true, recap: "SÌ - Si trova su veicoli che procedono lentamente." },
-  { question: "Le cinture di sicurezza sono inutili se il veicolo ha l'airbag?", correct: false, recap: "NO - Funzionano correttamente solo con le cinture." },
-  { question: "Il segnale di 'Divieto di sosta' vale dalle 8:00 alle 20:00?", correct: true, recap: "SÌ - Salvo diversa indicazione." },
-  { question: "In caso di nebbia, è opportuno aumentare la distanza di sicurezza?", correct: true, recap: "SÌ - Bisogna avere più spazio per reagire." },
-  { question: "Si può circolare con pneumatici di dimensioni diverse dal libretto?", correct: false, recap: "NO - Bisogna usare solo le misure omologate." },
-  { question: "L'uso del cellulare è permesso se si tiene il telefono con la spalla?", correct: false, recap: "NO - Le mani devono essere libere." },
-  { question: "Bisogna rallentare in prossimità delle fermate degli autobus?", correct: true, recap: "SÌ - Per la possibile presenza di pedoni." },
-  { question: "Il limite massimo sulle extraurbane secondarie è di 110 km/h?", correct: false, recap: "NO - Il limite è 90 km/h." },
-  { question: "Il segnale di 'Alt-Polizia' obbliga ad arrestarsi?", correct: true, recap: "SÌ - È un segnale di stop imposto dalle autorità." },
-  { question: "La corsia di accelerazione serve per entrare in autostrada?", correct: true, recap: "SÌ - Per entrare a giusta velocità." },
-  { question: "Il conducente deve arrestare il veicolo entro il campo di visibilità?", correct: true, recap: "SÌ - È una regola fondamentale di prudenza." },
-  { question: "I neopatentati non possono superare 55 kW/t per il primo anno?", correct: true, recap: "SÌ - Esistono limiti di potenza specifici." },
-  { question: "La sosta è vietata lungo le corsie di emergenza?", correct: true, recap: "SÌ - Salvo casi di guasto o malessere." },
-  { question: "È obbligatorio soccorrere un ferito in caso di incidente?", correct: true, recap: "SÌ - L'omissione di soccorso è un reato penale." },
-  { question: "La distanza di sicurezza non è necessaria sotto i 30 km/h?", correct: false, recap: "NO - Va mantenuta a qualsiasi velocità." },
-  { question: "L'alcol aumenta i tempi di reazione del conducente?", correct: true, recap: "SÌ - Il conducente impiega più tempo a reagire." },
-  { question: "La revisione delle bombole a metano si fa ogni 4 anni?", correct: true, recap: "SÌ - È necessaria per la sicurezza del sistema." },
-  { question: "Si può circolare con le luci di emergenza se si traina un veicolo?", correct: true, recap: "SÌ - Serve a segnalare l'ingombro." },
-  { question: "Lo spazio di frenata diminuisce se il veicolo è carico?", correct: false, recap: "NO - Un veicolo carico richiede più spazio." },
-  { question: "Bisogna spegnere il motore durante la sosta?", correct: true, recap: "SÌ - È vietato tenerlo acceso per il climatizzatore." },
-  { question: "L'uso dei guanti è consigliato per i motociclisti?", correct: true, recap: "SÌ - Proteggono le mani in caso di caduta." },
-  { question: "È vietato sorpassare veicoli di soccorso con sirena attiva?", correct: true, recap: "SÌ - Bisogna agevolare il loro passaggio." },
-  { question: "Il pannello 'Trasporto merci pericolose' è arancione?", correct: true, recap: "SÌ - Serve a identificare il carico pericoloso." },
-  { question: "Le cinture di sicurezza posteriori sono facoltative?", correct: false, recap: "NO - Sono obbligatorie per tutti i passeggeri." },
-  { question: "L'uso di lenti è obbligatorio se indicato sulla patente?", correct: true, recap: "SÌ - È un obbligo di legge per la sicurezza." },
-  { question: "Si può sostare in doppia fila se per breve tempo?", correct: false, recap: "NO - La sosta in doppia fila è sempre vietata." },
-  { question: "In caso di abbagliamento, bisogna rallentare o fermarsi?", correct: true, recap: "SÌ - Bisogna evitare di procedere alla cieca." },
-  { question: "Il segnale di 'Caduta sassi' è di forma triangolare?", correct: true, recap: "SÌ - È un segnale di pericolo." },
-  { question: "In caso di incidente, bisogna mettere il giubbotto prima di scendere?", correct: true, recap: "SÌ - Per essere immediatamente visibili." },
-  { question: "Il liquido di raffreddamento evita il surriscaldamento del motore?", correct: true, recap: "SÌ - Fondamentale per il corretto funzionamento." },
-  { question: "Il segnale di 'Stop' si trova agli incroci pericolosi?", correct: true, recap: "SÌ - Dove la visibilità è scarsa." },
-  { question: "Il limite di velocità per i quadricicli leggeri è 45 km/h?", correct: true, recap: "SÌ - Come per i ciclomotori." },
-  { question: "Le cinture di sicurezza vanno allacciate anche per brevi tratti?", correct: true, recap: "SÌ - Il rischio di incidente esiste sempre." },
-  { question: "Si può sorpassare un veicolo fermo al semaforo rosso?", correct: false, recap: "NO - Bisogna attendere il proprio turno." },
-  { question: "In rotatoria, chi entra ha sempre la precedenza?", correct: false, recap: "NO - Di solito la precedenza è di chi è già dentro." },
-  { question: "La sosta è vietata sui passaggi pedonali?", correct: true, recap: "SÌ - Impedisce il transito sicuro dei pedoni." },
-  { question: "Si può usare il telefono se si è fermi in colonna?", correct: false, recap: "NO - Si è comunque alla guida del veicolo." },
-  { question: "Le luci di posizione vanno accese mezz'ora dopo il tramonto?", correct: true, recap: "SÌ - Fino a mezz'ora prima dell'alba." },
-  { question: "Si deve cedere la precedenza ai veicoli su rotaia?", correct: true, recap: "SÌ - Tram e treni hanno sempre la precedenza." },
-  { question: "In caso di guasto, bisogna spostare il veicolo fuori carreggiata?", correct: true, recap: "SÌ - Se possibile, per non intralciare." },
-  { question: "Il segnale di 'Incrocio con diritto di precedenza' è un rombo?", correct: true, recap: "SÌ - Indica che hai la precedenza." },
-  { question: "Si può sorpassare a destra un ciclista?", correct: false, recap: "NO - Il sorpasso va effettuato a sinistra." },
-  { question: "Il segnale di 'Divieto di sosta' vale anche nei festivi?", correct: true, recap: "SÌ - Salvo pannelli integrativi." },
-  { question: "La sosta è vietata davanti ai cassonetti dei rifiuti?", correct: true, recap: "SÌ - Impedisce la raccolta." },
-  { question: "Le luci di direzione si usano per uscire da una rotatoria?", correct: true, recap: "SÌ - Bisogna segnalare la manovra." },
-  { question: "Il limite nei centri abitati è generalmente 50 km/h?", correct: true, recap: "SÌ - Salvo diversa segnalazione." },
-  { question: "Il triangolo di pericolo va posto ad almeno 50 metri?", correct: true, recap: "SÌ - Deve essere visibile da lontano." },
-  { question: "È possibile sorpassare a destra se il veicolo davanti svolta a sinistra?", correct: true, recap: "SÌ - Se c'è spazio sufficiente a destra." },
-  { question: "La distanza di sicurezza dipende dalla velocità?", correct: true, recap: "SÌ - Più si corre, più spazio serve." },
-  { question: "Il casco è obbligatorio sui quadricicli senza carrozzeria?", correct: true, recap: "SÌ - Per motivi di sicurezza del conducente." },
-  { question: "La sosta è vietata in curva?", correct: true, recap: "SÌ - Riduce la visibilità degli altri." },
-  { question: "Il segnale di 'Dosso' preannuncia una variazione di pendenza?", correct: true, recap: "SÌ - Con limitata visibilità." },
-  { question: "Sulle autostrade è vietato il transito di pedoni?", correct: true, recap: "SÌ - Per l'alta velocità dei veicoli." },
-  { question: "La patente B scade ogni 10 anni fino ai 50 anni?", correct: true, recap: "SÌ - È la durata standard del documento." },
-  { question: "Il segnale di 'Strada sdrucciolevole' è di pericolo?", correct: true, recap: "SÌ - Avvisa di possibile perdita di aderenza." },
-  { question: "Bisogna spegnere i fari abbaglianti se si incrociano altri veicoli?", correct: true, recap: "SÌ - Per non accecare gli altri conducenti." },
-  { question: "La distanza di sicurezza deve essere aumentata con nebbia?", correct: true, recap: "SÌ - La visibilità ridotta richiede prudenza." },
-  { question: "Il segnale di 'Passo carrabile' vieta la sosta?", correct: true, recap: "SÌ - Davanti allo sbocco del passo." },
-  { question: "È vietato sorpassare in prossimità dei passaggi a livello?", correct: true, recap: "SÌ - Se non sono regolati da barriere." },
-  { question: "Il conducente deve regolare la velocità in curva?", correct: true, recap: "SÌ - Per contrastare la forza centrifuga." },
-  { question: "La luce gialla lampeggiante del semaforo indica prudenza?", correct: true, recap: "SÌ - Segnala un pericolo o semaforo spento." },
-  { question: "Si può circolare con la patente scaduta?", correct: false, recap: "NO - Comporta il ritiro immediato e sanzioni." },
-  { question: "Il segnale di 'Strettoia' può essere simmetrico?", correct: true, recap: "SÌ - Se il restringimento è su entrambi i lati." },
-  { question: "Le cinture di sicurezza non servono sui sedili posteriori?", correct: false, recap: "NO - Sono obbligatorie su tutti i sedili dotati." },
-  { question: "Il limite di velocità per i neopatentati in autostrada è 100 km/h?", correct: true, recap: "SÌ - Per i primi 3 anni di patente." },
-  { question: "Il segnale di 'Dare precedenza' obbliga a fermarsi?", correct: false, recap: "NO - Solo se ci sono veicoli cui dare precedenza." },
-  { question: "Si può sorpassare a destra un tram che marcia su binari?", correct: true, recap: "SÌ - Se la carreggiata lo consente." },
-  { question: "La distanza di sicurezza deve essere di 2 metri?", correct: false, recap: "NO - Deve essere commisurata alla velocità." },
-  { question: "Il pannello distanziometrico con 3 barre indica 150 metri?", correct: true, recap: "SÌ - Si trova prima dei passaggi a livello." },
-  { question: "Il segnale di 'Svolta a destra' è di obbligo?", correct: true, recap: "SÌ - Impone di girare a destra." },
-  { question: "La sosta è vietata in corrispondenza dei segnali stradali?", correct: true, recap: "SÌ - Se ne occulta la vista." },
-  { question: "In caso di incidente, bisogna segnalare il veicolo fermo?", correct: true, recap: "SÌ - Usando il segnale mobile di pericolo." },
-  { question: "Le luci fendinebbia si usano con visibilità sotto 50 metri?", correct: true, recap: "SÌ - Per migliorare la propria visibilità." },
-  { question: "Il segnale di 'Fine autostrada' è a fondo verde?", correct: true, recap: "SÌ - Barrato da una striscia rossa." },
-  { question: "La patente AM permette di guidare i ciclomotori?", correct: true, recap: "SÌ - È la patente per i motorini 50cc." },
-  { question: "Bisogna sempre dare la precedenza ai veicoli in emergenza?", correct: true, recap: "SÌ - Con sirena e lampeggianti blu attivi." }
+      {
+        question: "È possibile sorpassare a destra su un'autostrada?",
+        correct: false,
+        recap: "NO - Il sorpasso a destra è sempre vietato. Si può sorpassare solo a sinistra. L'art. 142 del Codice della Strada vieta il sorpasso sulla destra."
+      },
+      {
+        question: "Il pannello giallo con strisce rosse oblique indica curvia pericolosa?",
+        correct: false,
+        recap: "NO - Il pannello giallo con strisce rosse oblique indica 'strada deformata' (dosso o buca). La curvia pericolosa è segnalata da un triangolo giallo con bordo rosso."
+      },
+      {
+        question: "Il foglio rosa ha validità di 12 mesi?",
+        correct: false,
+        recap: "NO - Il foglio rosa (permesso di prova) ha validità di 6 mesi. È rilasciato dalla Motorizzazione per esercitarsi alla guica."
+      },
+      {
+        question: "In caso di nebbia si possono usare gli abbaglianti?",
+        correct: false,
+        recap: "NO - In caso di nebbia, pioggia o neve è vietato usare gli abbaglianti perché abbagliano gli altri conducenti. Si usano gli anabbaglianti."
+      },
+      {
+        question: "La striscia bianca continua divider横向分隔两条行车方向?",
+        correct: true,
+        recap: "SÌ - La striscia bianca continua divide due sensi di marcia opposti. Non può essere attraversata per nessun motivo."
+      },
+      {
+        question: "Il segnale di 'Dare precedenza' è un rombo con bordo rosso?",
+        correct: false,
+        recap: "NO - Il segnale di 'Dare precedenza' è un triangolo con bordo rosso, vertice verso il basso. Il rombo con bordo giallo indica 'Incrocio con diritto di precedenza'."
+      },
+      {
+        question: "In caso di incidente con feriti, prima di tutto si chiede soccorso?",
+        correct: true,
+        recap: "SÌ - In caso di incidente con feriti, la priorità è chiamare i soccorsi (118). Non spostare i feriti se non in pericolo imminente."
+      },
+      {
+        question: "Il limite di velocità in autostrada per un neopatentato è 100 km/h?",
+        correct: true,
+        recap: "SÌ - Per i neopatentati (primi 3 anni), il limite in autostrada è 100 km/h (non 130). Su strade extraurbane secondarie è 90 km/h."
+      },
+      {
+        question: "Il casco è obbligatorio anche per i passeggeri di un motorino?",
+        correct: true,
+        recap: "SÌ - Il casco è obbligatorio per tutti (conducente e passeggeri) su motocicli e ciclomotori. È obbligatorio anche sui quadricicli."
+      },
+      {
+        question: "Il segnale di 'Stop' ha forma ottagonale?",
+        correct: true,
+        recap: "SÌ - Il segnale di 'Stop' è un ottagono rosso con la scritta bianca 'STOP'. Obbliga all'arresto completo e dare precedenza."
+      },
+      {
+        question: "È consentito trainare un altro veicolo con una fune?",
+        correct: false,
+        recap: "NO - Il traino con fune è vietato. Si può trainare solo con barra rigida o apposito dispositivo di traino omologato."
+      },
+      {
+        question: "Il semaforo verde significa 'passare' ma bisogna dare precedenza a chi sta attraversando?",
+        correct: true,
+        recap: "SÌ - Il verde non dà diritto di transito automatico. Se ci sono pedoni o altri veicoli che stanno ancora attraversando, bisogna attendere."
+      },
+      {
+        question: "La distanza di sicurezza minima a 130 km/h è circa 130 metri?",
+        correct: false,
+        recap: "NO - La distanza di sicurezza si calcola in secondi (regola dei 2 secondi). A 130 km/h bastano circa 70-80 metri per avere tempo di reazione."
+      },
+      {
+        question: "Il segnale di 'Accesso vietato' è un cerchio rosso con barra bianca?",
+        correct: true,
+        recap: "SÌ - Il segnale di 'Divieto di accesso' è un cerchio rosso con barra bianca orizzontale. Vieta l'ingresso a tutti i veicoli."
+      },
+      {
+        question: "In caso di frenata di emergenza, si può usare il clacson per segnalare il pericolo?",
+        correct: true,
+        recap: "SÌ - In caso di emergenza si può usare il clacson e anche gli indicatori di emergenza (4 frecce) per segnalare pericolo agli altri."
+      },
+      {
+        question: "È obbligatorio regolare la velocità nei tratti di strada a visibilità limitata",
+        correct: true,
+        recap: "SÌ - In curve, dossi o nebbia bisogna rallentare perché non vediamo cosa c'è dopo."
+      },
+      {
+        question: "La distanza di sicurezza deve essere sempre uguale alla velocità del veicolo",
+        correct: false,
+        recap: "NO - La distanza di sicurezza dipende dalla velocità, ma non è uguale numericamente. Deve permettere l'arresto in sicurezza."
+      },
+      {
+        question: "Il segnale di 'DIREZIONE OBBLIGATORIA DIRITTO' è un cerchio blu con freccia bianca",
+        correct: true,
+        recap: "SÌ - Obbliga a proseguire dritto e vieta di svoltare a destra o sinistra."
+      },
+      {
+        question: "Sulle strade extraurbane principali il limite di velocità è di 130 km/h",
+        correct: false,
+        recap: "NO - Il limite sulle extraurbane principali è 110 km/h. 130 km/h è solo per le autostrade."
+      },
+      {
+        question: "In caso di pioggia fitta, aumenta il pericolo di aquaplaning",
+        correct: true,
+        recap: "SÌ - L'aquaplaning avviene quando l'acqua solleva le ruote e l'auto non risponde più allo sterzo."
+      },
+      {
+        question: "La sosta è vietata in corrispondenza dei segnali stradali orizzontali di preavviso di fermata bus",
+        correct: true,
+        recap: "SÌ - Non si può sostare nelle zone delimitate per la fermata dei bus (strisce gialle a zig-zag)."
+      },
+      {
+        question: "Il segnale di 'PASSO CARRABILE' vieta la sosta ma permette la fermata",
+        correct: true,
+        recap: "SÌ - Davanti a un passo carrabile non puoi parcheggiare (sosta), ma puoi fermarti un istante se rimani al volante."
+      },
+      {
+        question: "Il conducente che intende sorpassare deve accertarsi che la strada sia libera per una distanza sufficiente",
+        correct: true,
+        recap: "SÌ - Bisogna avere spazio e visibilità per completare la manovra senza creare pericolo."
+      },
+      {
+        question: "È possibile utilizzare il cellulare senza auricolare se si viaggia a bassa velocità",
+        correct: false,
+        recap: "NO - Il divieto dell'uso del cellulare senza vivavoce o auricolare vale a qualsiasi velocità."
+      },
+      {
+        question: "Lo spazio di frenata aumenta se la strada è in discesa",
+        correct: true,
+        recap: "SÌ - In discesa la forza di gravità 'spinge' l'auto, rendendo la frenata più lunga rispetto alla pianura."
+      },
+      {
+        question: "Chi guida in stato di ebbrezza rischia solo una multa economica",
+        correct: false,
+        recap: "NO - La guida in stato di ebbrezza comporta anche il ritiro della patente, la decurtazione punti e, in certi casi, il carcere."
+      },
+      {
+        question: "I fari anabbaglianti devono essere accesi anche di giorno in autostrada",
+        correct: true,
+        recap: "SÌ - Fuori dai centri abitati e in autostrada è obbligatorio tenere le luci accese anche sotto il sole."
+      },
+      {
+        question: "Il segnale 'FINE DEL LIMITE DI VELOCITÀ' è un cerchio grigio con sbarra nera",
+        correct: true,
+        recap: "SÌ - Indica che il limite precedentemente imposto non è più valido."
+      },
+      {
+        question: "La revisione periodica di un'auto nuova va fatta dopo 10 anni",
+        correct: false,
+        recap: "NO - La prima revisione va fatta dopo 4 anni, le successive ogni 2 anni."
+      },
+      {
+        question: "Il segnale di 'PERICOLO BAMBINI' obbliga a rallentare e prestare particolare attenzione",
+        correct: true,
+        recap: "SÌ - Indica la vicinanza di scuole o parchi e la possibile presenza di bambini sulla strada."
+      },{
+        question: "È obbligatorio accendere i proiettori anabbaglianti anche di giorno quando si transita in galleria",
+        correct: true,
+        recap: "SÌ - In galleria, anche se illuminata, è sempre obbligatorio l'uso degli anabbaglianti."
+      },
+      {
+        question: "La sosta è consentita negli spazi riservati ai veicoli per persone invalide",
+        correct: false,
+        recap: "NO - La sosta è severamente vietata e comporta sanzioni elevate e rimozione del veicolo."
+      },
+      {
+        question: "Il segnale di 'DOPPIO SENSO DI CIRCOLAZIONE' preannuncia che la strada diventa a doppio senso",
+        correct: true,
+        recap: "SÌ - Avvisa che una strada precedentemente a senso unico sta per diventare a doppio senso di marcia."
+      },
+      {
+        question: "In caso di nebbia fitta con visibilità inferiore a 50 metri, il limite di velocità è di 50 km/h",
+        correct: true,
+        recap: "SÌ - È una misura di sicurezza obbligatoria in caso di scarsissima visibilità per nebbia."
+      },
+      {
+        question: "La distanza di sicurezza deve essere aumentata se il veicolo che precede trasporta un carico instabile",
+        correct: true,
+        recap: "SÌ - Bisogna prevedere la possibilità che il carico cada o che il veicolo debba frenare bruscamente."
+      },
+      {
+        question: "Il casco non è obbligatorio se si percorrono tragitti brevissimi in città",
+        correct: false,
+        recap: "NO - Il casco è obbligatorio sempre, per qualsiasi distanza e su qualsiasi strada."
+      },
+      {
+        question: "Il segnale di 'STOP' obbliga a fermarsi e dare la precedenza sia a destra che a sinistra",
+        correct: true,
+        recap: "SÌ - Bisogna arrestarsi completamente e controllare entrambi i sensi di marcia."
+      },
+      {
+        question: "Il limite di velocità per i ciclomotori è di 45 km/h",
+        correct: true,
+        recap: "SÌ - Per costruzione, i ciclomotori non possono superare i 45 km/h su strada."
+      },
+      {
+        question: "La striscia bianca discontinua (tratteggiata) può essere valicata",
+        correct: true,
+        recap: "SÌ - La striscia tratteggiata permette il sorpasso e il cambio di corsia o di direzione."
+      },
+      {
+        question: "Il segnale di 'DIVIETO DI SORPASSO' permette di sorpassare i ciclomotori a due ruote",
+        correct: true,
+        recap: "SÌ - Si possono sorpassare motocicli e ciclomotori senza carrozzetta, purché non si oltrepassi la linea continua."
+      },
+      {
+        question: "In caso di foratura di uno pneumatico, bisogna frenare con la massima forza",
+        correct: false,
+        recap: "NO - Bisogna evitare frenate brusche, mantenere fermo lo sterzo e rallentare gradualmente."
+      },
+      {
+        question: "Il segnale 'SENSO UNICO FRONTALE' permette di svoltare a destra o sinistra",
+        correct: true,
+        recap: "SÌ - Indica che la strada davanti a noi è a senso unico, ma non vieta le svolte laterali."
+      },
+      {
+        question: "Sulle strade extraurbane secondarie il limite di velocità per la patente B è di 90 km/h",
+        correct: true,
+        recap: "SÌ - 90 km/h è il limite standard per le strade extraurbane secondarie."
+      },
+      {
+        question: "La revisione dell'auto deve essere effettuata ogni anno dopo i primi 4 anni",
+        correct: false,
+        recap: "NO - Dopo la prima revisione dei 4 anni, le successive vanno fatte ogni 2 anni."
+      },
+      {
+        question: "Il segnale di 'FINE DEL DIRITTO DI PRECEDENZA' indica che dobbiamo tornare a dare precedenza a destra",
+        correct: true,
+        recap: "SÌ - Segnala la fine della strada privilegiata e il ripristino della precedenza generale a destra."
+      }
 ];
-
+    
+    // Messaggi di incoraggiamento
+    const messages = [
+      "Ottima risposta! 🐭",
+      "Esatto! 👏",
+      "Bravo! 😎",
+      "Sei un Campione! 🏆",
+      "Fantastico! ⭐",
+      "Geniale! 💡",
+      "MITICO! ⚡",
+      "Perfetto! 🍬",
+      "Correttissimo! 🦆",
+      "Re della Strada! 👑"
+    ];
+    
+    // State
     let resources = { legno: 0, argilla: 0, grano: 0, lana: 0, roccia: 0 };
-    let roads = 0;
-    let villages = 0;
+    let errors = 0;
     let currentQuestion = 0;
     let answered = false;
-
-    function updateUI() {
+    let streak = 0;
+    let briganteAttivo = false;
+    let briganteStreak = 0;
+    let roads = 0;
+    let villages = 0;
+    let totalResources = 0;
+    let shuffledQuiz = [];
+    
+    // Funzioni utility
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+    
+    function getRandomResource() {
+      const types = ['legno', 'argilla', 'grano', 'lana', 'roccia'];
+      const type = types[Math.floor(Math.random() * types.length)];
+      return type;
+    }
+    
+    function showMessage(text) {
+      const popup = document.getElementById('message-popup');
+      popup.textContent = text;
+      popup.classList.remove('hidden');
+      setTimeout(() => popup.classList.add('hidden'), 1500);
+    }
+    
+    function updateDashboard() {
       document.getElementById('legno-count').textContent = resources.legno;
       document.getElementById('argilla-count').textContent = resources.argilla;
       document.getElementById('grano-count').textContent = resources.grano;
       document.getElementById('lana-count').textContent = resources.lana;
       document.getElementById('roccia-count').textContent = resources.roccia;
-      document.getElementById('roads-count').textContent = roads;
-      document.getElementById('villages-count').textContent = villages;
+      document.getElementById('errori').textContent = errors;
+      document.getElementById('streak').textContent = streak;
       document.getElementById('domanda-num').textContent = currentQuestion + 1;
-
-      // Logica bottoni
-      document.getElementById('btn-strada').disabled = !(resources.legno >= 1 && resources.argilla >= 1);
-      document.getElementById('btn-villaggio').disabled = !Object.values(resources).every(v => v >= 1);
-      document.getElementById('btn-porto').disabled = !Object.values(resources).some(v => v >= 4);
-    }
-
-    function showMsg(txt) {
-      const p = document.getElementById('message-popup');
-      p.textContent = txt; p.classList.remove('hidden');
-      setTimeout(() => p.classList.add('hidden'), 2000);
-    }
-
-    function answer(userVal) {
-      if(answered) return;
-      answered = true;
-      const q = quizData[currentQuestion];
-      if(userVal === q.correct) {
-        const types = Object.keys(resources);
-        const r = types[Math.floor(Math.random() * types.length)];
-        resources[r]++;
-        showMsg(messages[Math.floor(Math.random() * messages.length)]);
+      document.getElementById('progress').style.width = ((currentQuestion) / 200 * 100) + '%';
+      
+      // Update streak counter visibility
+      const streakBox = document.getElementById('streak-box');
+      if (streak >= 2) {
+        streakBox.classList.remove('hidden');
       } else {
-        showMsg("Sbagliato! ❌");
+        streakBox.classList.add('hidden');
       }
-      document.getElementById('recap-text').textContent = q.recap;
-      document.getElementById('recap-box').classList.remove('hidden');
-      document.getElementById('answer-buttons').classList.add('hidden');
-      updateUI();
+      
+      // Check construction buttons
+      checkBuildButtons();
     }
+    
+    function checkBuildButtons() {
+    const btnRoad = document.getElementById('btn-strada');
+    const btnVillage = document.getElementById('btn-villaggio');
+    
+    // La strada si "accende" se hai almeno 1 legno E 1 argilla
+    if(btnRoad) {
+        btnRoad.disabled = !(resources.legno >= 1 && resources.argilla >= 1);
+    }
+    
+    // Il villaggio si "accende" se hai almeno 1 unità di OGNI risorsa
+    const canBuildVillage = Object.values(resources).every(v => v >= 1);
+    if(btnVillage) {
+        btnVillage.disabled = !canBuildVillage;
+    }
+}
+    
+    function answer(userAnswer) {
+  if (answered) return;
+  answered = true;
+  
+  const q = shuffledQuiz[currentQuestion];
+  const isCorrect = userAnswer === q.correct;
+  
+  document.getElementById('recap-text').textContent = q.recap;
+  document.getElementById('recap-box').classList.remove('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+  document.getElementById('answer-buttons').classList.add('hidden');
+  
+  if (isCorrect) {
+    if (briganteAttivo) {
+      briganteStreak++;
+      if (briganteStreak >= 2) {
+        showMessage("Brigante cacciato! 🎉");
+        briganteAttivo = false;
+        briganteStreak = 0;
+      }
+    } else {
+      streak++;
+      const types = ['legno', 'argilla', 'grano', 'lana', 'roccia'];
+      const r = types[Math.floor(Math.random() * types.length)];
+      resources[r]++;
+      totalResources++;
+      
+      const msg = messages[Math.floor(Math.random() * messages.length)];
+      showMessage(msg);
+    }
+  } else {
+    errors++;
+    streak = 0;
+    if (errors >= 3) {
+      errors = 0;
+      briganteAttivo = true;
+      Object.keys(resources).forEach(k => { resources[k] = Math.floor(resources[k] / 2); });
+      updateDashboard();
+      setTimeout(() => { document.getElementById('brigante-popup').classList.remove('hidden'); }, 500);
+    }
+  }
+  updateDashboard();
+}
 
-    function nextQuestion() {
-      currentQuestion = (currentQuestion + 1) % quizData.length;
+function closeBrigante() {
+  document.getElementById('brigante-popup').classList.add('hidden');
+}
+
+function nextQuestion() {
+  currentQuestion++;
+  if (currentQuestion >= shuffledQuiz.length) { endGame(); return; }
+  answered = false;
+  document.getElementById('question-text').textContent = shuffledQuiz[currentQuestion].question;
+  document.getElementById('recap-box').classList.add('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('answer-buttons').classList.remove('hidden');
+  updateDashboard();
+}
+
+function buildRoad() {
+  if (resources.legno < 1 || resources.argilla < 1) return;
+  resources.legno--; resources.argilla--; roads++;
+  document.getElementById('road-bar').style.width = Math.min(roads * 20, 100) + '%';
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  showMessage(msg + " 🛣️");
+  updateDashboard();
+}
+
+function buildVillage() {
+  if (!Object.values(resources).every(v => v >= 1)) return;
+  Object.keys(resources).forEach(k => resources[k]--);
+  villages++;
+  const h = document.getElementById('h' + Math.min(villages, 5));
+  if (h) { h.classList.add('village-built'); h.innerHTML = '🏘️'; }
+  const msg = messages[Math.floor(Math.random() * messages.length)];
+  showMessage(msg + " 🏘️");
+  updateDashboard();
+}
+
+function endGame() {
+  document.getElementById('quiz-area').classList.add('hidden');
+  document.getElementById('construction-panel').classList.add('hidden');
+  document.getElementById('end-screen').classList.remove('hidden');
+  document.getElementById('total-resources').textContent = totalResources;
+  document.getElementById('total-roads').textContent = roads;
+  document.getElementById('total-villages').textContent = villages;
+}
+    
+    function restartGame() {
+      resources = { legno: 0, argilla: 0, grano: 0, lana: 0, roccia: 0 };
+      errors = 0;
+      currentQuestion = 0;
       answered = false;
-      document.getElementById('question-text').textContent = quizData[currentQuestion].question;
+      streak = 0;
+      briganteAttivo = false;
+      briganteStreak = 0;
+      roads = 0;
+      villages = 0;
+      totalResources = 0;
+      
+      shuffledQuiz = shuffle(quizData);
+      
+      document.getElementById('quiz-area').classList.remove('hidden');
+      document.getElementById('construction-panel').classList.remove('hidden');
+      document.getElementById('end-screen').classList.add('hidden');
+      document.getElementById('buildings').classList.add('hidden');
+      document.getElementById('roads-built').innerHTML = '';
+      document.getElementById('villages-built').innerHTML = '';
+      document.getElementById('streak-box').classList.add('hidden');
+      
+      document.getElementById('question-text').textContent = shuffledQuiz[0].question;
       document.getElementById('recap-box').classList.add('hidden');
+      document.getElementById('next-btn').classList.add('hidden');
       document.getElementById('answer-buttons').classList.remove('hidden');
+      
+      updateDashboard();
     }
-
-    function buildRoad() {
-      if(resources.legno >= 1 && resources.argilla >= 1) {
-        resources.legno--; resources.argilla--; roads++;
-        showMsg("Strada Costruita! 🛣️");
-        updateUI();
-      }
-    }
-
-    function buildVillage() {
-      if(Object.values(resources).every(v => v >= 1)) {
-        Object.keys(resources).forEach(k => resources[k]--);
-        villages++;
-        showMsg("Villaggio Creato! 🏘️");
-        updateUI();
-      }
-    }
-
-    function tradeResources() {
-      const res = Object.keys(resources).find(k => resources[k] >= 4);
-      if(res) {
-        const want = prompt("Hai 4 di " + res + ". Cosa vuoi in cambio? (legno, argilla, grano, lana, roccia)");
-        if(resources[want] !== undefined && want !== res) {
-          resources[res] -= 4; resources[want] += 1;
-          showMsg("Scambio 4:1 effettuato! 🚢");
-          updateUI();
-        }
-      }
-    }
-
-    document.getElementById('question-text').textContent = quizData[0].question;
-    updateUI();
+    
+    // Init
+    shuffledQuiz = shuffle(quizData);
+    document.getElementById('question-text').textContent = shuffledQuiz[0].question;
+    updateDashboard();
   </script>
 </body>
 </html>
